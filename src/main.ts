@@ -156,21 +156,35 @@ function fitOverlay(w: number, h: number): void {
   });
 }
 
+/* Detection boxes as a heatmap of the score: unsure violet → pink → blue → cyan → green sure (colours read from the CSS palette).
+   The scale starts at the confidence threshold set by the user (violet) and ends at 100 % (green). */
+const HEAT = ["--violet", "--pink", "--blue", "--cyan", "--green"];
+let heatRgb: [number, number, number][] | undefined;
+function heatColor(score: number): string {
+  heatRgb ??= HEAT.map((v) => {
+    const h = getComputedStyle(document.documentElement).getPropertyValue(v).trim().replace("#", "");
+    const x = h.length === 3 ? [...h].map((c) => c + c).join("") : h;
+    return [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16)) as [number, number, number];
+  });
+  const pos = Math.min(1, Math.max(0, (score - threshold) / Math.max(0.01, 1 - threshold))) * (HEAT.length - 1);
+  const i = Math.min(HEAT.length - 2, Math.floor(pos)), f = pos - i;
+  const [a, b] = [heatRgb[i], heatRgb[i + 1]];
+  return `rgb(${[0, 1, 2].map((k) => Math.round(a[k] + (b[k] - a[k]) * f)).join(",")})`;
+}
+
 function draw(dets: Det[]): void {
   const tag = (d: Det): string => {
     const e = emotions.get(d);
     return e ? ` · ${t(`emo.${e}`)}` : "";
   };
-  const lw = Math.max(2, overlay.width / 400),
+  const lw = Math.max(1.5, overlay.width / 560),
     fs = Math.max(12, overlay.width / 55);
   ctx.clearRect(0, 0, overlay.width, overlay.height);
   ctx.font = `600 ${fs}px Inter, system-ui, sans-serif`;
   ctx.lineWidth = lw;
   ctx.textBaseline = "top";
   for (const d of dets) {
-    ctx.strokeStyle = "#fff";
-    ctx.strokeRect(d.x - lw, d.y - lw, d.w + 2 * lw, d.h + 2 * lw);
-    ctx.strokeStyle = "#05F2AF";
+    ctx.strokeStyle = heatColor(d.score);
     ctx.strokeRect(d.x, d.y, d.w, d.h);
     const t = `${label(d.name)} ${Math.round(d.score * 100)}%${tag(d)}`,
       tw = ctx.measureText(t).width + 10;
