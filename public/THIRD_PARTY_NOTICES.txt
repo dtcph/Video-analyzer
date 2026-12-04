@@ -1,5 +1,8 @@
 THIRD-PARTY NOTICES: Scene Lens
 
+Scene Lens itself (the source code of this website) is MIT licensed, Copyright (c) 2026 Paul Hoffstadt (file LICENSE in the
+repository). The MIT license covers only that code, not the models and libraries below, which keep their own licenses.
+
 This website ships the following third-party software and models.
 
 1. D-FINE-M object detector (Objects365 pre-training, COCO fine-tuning), Apache License 2.0

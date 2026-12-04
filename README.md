@@ -13,3 +13,9 @@ Läuft nur, wenn Personen im Bild sind. Pro Person sucht der MediaPipe Face Land
 ## Auswertung
 
 `eval/` enthält Referenzbilder, Messskripte und die Phasenberichte (`00-baseline.md`, `02-objektmodell.md`, `03-emotionen.md`, `04-runtime.md`, `REPORT.md`). Layout-Vertrag: `docs/grid.md`.
+
+## Lizenz
+
+Der Quellcode von Scene Lens steht unter der **MIT-Lizenz** ([LICENSE](LICENSE)). Sie gilt nur für den eigenen Code, nicht für Modelle und Bibliotheken. Diese behalten ihre Lizenzen (Apache-2.0, MIT, CC BY 4.0), aufgeführt in [public/THIRD_PARTY_NOTICES.txt](public/THIRD_PARTY_NOTICES.txt) und `public/ONNXRUNTIME_THIRD_PARTY_NOTICES.txt` (auf der Startseite verlinkt).
+
+**Nur nicht-kommerzielle Nutzung:** Die Gewichte von D-FINE-M `obj2coco` (vortrainiert auf Objects365, laut Objects365 nur für akademische Zwecke) und HSEmotion (trainiert auf AffectNet, nur für nicht-kommerzielle Forschung und Lehre) sind rechtlich nicht für kommerzielle Nutzung geklärt. Offene Punkte: [TODO.md](TODO.md).
