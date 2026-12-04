@@ -14,7 +14,7 @@ Swiss Style heißt hier: ein modulares Spaltenraster mit festen Rändern, eine l
 | 600–1023 px (Tablet) | 8 | 24 px | 32 px | 64 px (1 Zeile) |
 | < 600 px (Telefon) | 4 | 16 px | 16 px | 96 px (2 Zeilen à 48) |
 
-Das Raster ist die Klasse `.grid`: `grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); padding-inline: var(--margin)`. Verschachtelte Bereiche (`.steps`, Vergleichs-Popup und seine Zeilen) übernehmen die Spalten per `subgrid` und definieren keine eigenen. Die Breakpoints 600 und 1024 sind die einzigen Media-Query-Werte (`max-width: 1023px`, `max-width: 599px`). Custom Properties sind in Media Queries nicht erlaubt, deshalb stehen die Zahlen dort direkt.
+Das Raster ist die Klasse `.grid` und besteht aus Flexboxen (`display: flex; flex-wrap: wrap; column-gap: var(--gutter); padding-inline: var(--margin)`), nicht mehr aus CSS Grid. Die Spaltenmathematik bleibt dieselbe: `--col = (100% − (--cols − 1) × --gutter) / --cols`, `--step = --col + --gutter`. Jedes direkte Kind setzt nur `--span` (Anzahl Spalten, Standard: alle) und optional `--start` (Spalten, die davor übersprungen werden); Breite und Abstand links ergeben sich daraus (`flex: 0 0 calc(--span × --step − --gutter)`, `margin-left: --start × --step`). Verschachtelte Bereiche (`.steps`, Vergleichszeilen `.cmp-row`) wiederholen dieselbe Rechnung für ihre eigene Breite (Vergleichszeile: 8 Spalten, Telefon 4). Die Breakpoints 600 und 1024 sind die einzigen Media-Query-Werte (`max-width: 1023px`, `max-width: 599px`). Custom Properties sind in Media Queries nicht erlaubt, deshalb stehen die Zahlen dort direkt.
 
 ## Abstandsskala (Grundeinheit `--u` = 8 px)
 
@@ -66,7 +66,7 @@ Alle Zeilenhöhen, vertikalen Innen- und Außenabstände sowie Bedienhöhen sind
 | Bühne | 1–8 | 1–8 | 1–4 |
 | Rechte Spalte: Einstellungen (zugeklappt, Kopfzeile `--control-h`), Zählung, Vorschlag, Knöpfe „Vergleich“ und „Treemap“ | 9–12, neben der Bühne | 1–8, darunter | 1–4, darunter |
 | Vergleichs-Popup (Panel) | 3–10 | 1–8 | 1–4 |
-| Vergleichszeile: Name / Balken / Zahl (Subgrid des Panels) | 2 / 5 / 1 | 2 / 4 / 2 | 1 / 2 / 1 |
+| Vergleichszeile: Name / Balken / Zahl (eigene 8 Spalten im Panel) | 2 / 5 / 1 | 2 / 4 / 2 | 1 / 2 / 1 |
 | Treemap-Panel | Ränder = `--margin`, oben `--header-h + --gutter`, unten `--gutter` | dito | dito |
 
 Treemap-Titel nutzen die Stufen `xs` bis `3xl`. Welche Stufe eine Box bekommt, wählt `src/treemapLabel.ts` nach Boxgröße und Platz; die Werte liest es aus den Tokens.
@@ -80,8 +80,8 @@ Es gibt eine einzige `<header class="site-header">` vor beiden Bildschirmen, sti
 ```bash
 # keine px/vw/em-Werte außerhalb der Token-Blöcke (Ausgabe muss leer sein)
 awk '/^:root \{/{t=1} t&&/^\}/{t=0;next} /^  :root \{/{next} !t' src/style.css | grep -n -E "[0-9]+(px|vw|rem|em)\b" | grep -v -E "letter-spacing|max-width: *(1023|599)px"
-# nur eine Spaltendefinition, alles andere subgrid
-grep -n "grid-template-columns" src/style.css
+# kein CSS Grid mehr: Ausgabe muss leer sein
+grep -n "grid-template\|grid-column\|display: grid" src/style.css
 # Screenshots + Header-Geometrie bei 375/768/1280/1920
 node eval/scripts/shots.ts --label check
 ```

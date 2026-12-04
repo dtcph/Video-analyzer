@@ -42,7 +42,7 @@ export function updateCompare(matches: Match[], seen: Map<string, number>): void
   if (!isOpen()) return;
   const box = $("compare");
   $("cmp-scenes").hidden = !matches.length;
-  if (!matches.length) { box.innerHTML = `<div class="span-all muted">${t("cmp.empty")}</div>`; return; }
+  if (!matches.length) { box.innerHTML = `<div class="muted">${t("cmp.empty")}</div>`; return; }
   const best = matches[0].scene.id;
   const chosen = matches.find((m) => m.scene.id === (pick ?? best))!;
   for (const m of matches) {
@@ -57,7 +57,7 @@ export function updateCompare(matches: Match[], seen: Map<string, number>): void
     .sort((a, b) => Math.max(typical[b] ?? 0, seen.get(b) ?? 0) - Math.max(typical[a] ?? 0, seen.get(a) ?? 0)).slice(0, 8);
   const max = Math.max(1, ...rows.map((k) => Math.max(typical[k] ?? 0, seen.get(k) ?? 0)));
   // the chosen button already names the scene; one line explains the bars and that the typical values are estimates
-  box.innerHTML = `<div class="span-all muted legend">${t("cmp.legend")}</div>`
+  box.innerHTML = `<div class="muted legend">${t("cmp.legend")}</div>`
     + rows.map((k) => {
       const y = seen.get(k) ?? 0, typ = typical[k] ?? 0;
       return `<div class="cmp-row"><span>${label(k)}</span><div class="bar-track"><i style="width:${(y / max) * 100}%"></i><b style="left:${(typ / max) * 100}%"></b></div><span class="num">${y.toFixed(1)} / ${typ}</span></div>`;

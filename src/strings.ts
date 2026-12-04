@@ -4,8 +4,7 @@ export const STRINGS: Record<string, { en: string; ko: string }> = {
         en: "See what is really in front of you. Detect, count and understand everything in a photo, a video or your camera, right in your browser.",
         ko: "눈앞에 있는 것을 제대로 확인하세요. 사진, 영상, 카메라 속 모든 것을 브라우저에서 바로 감지하고, 세고, 이해합니다."
     },
-    "home.photo": { en: "Upload photo", ko: "사진 업로드" },
-    "home.video": { en: "Upload video", ko: "영상 업로드" },
+    "home.upload": { en: "Upload Media", ko: "미디어 업로드" },
     "home.camera": { en: "Connect camera", ko: "카메라 연결" },
     "home.privacy": { en: "Nothing leaves your computer.", ko: "데이터는 컴퓨터 밖으로 나가지 않습니다." },
     "home.scroll": { en: "Scroll to learn more ↓", ko: "아래로 스크롤하여 더 알아보기 ↓" },

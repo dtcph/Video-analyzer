@@ -3,8 +3,8 @@ import { label } from "./labels";
 import { squarify, unitGrid, type Item, type Rect } from "./treemap";
 import { fitLabel, type Fit } from "./treemapLabel";
 
-const SHADES = ["#0b0b0c", "#2a2c33", "#474a55", "#666a78", "#868a99", "#a6aab8"];
-const LIGHT = 4; // from this shade on, dark text reads better than white
+const SHADES = ["#F072F2", "#05AFF2", "#F291BF", "#5E6061", "#05DBF2", "#05F2AF"];
+const LIGHT = 99; // text stays white on every colour (design rule)
 const ANIMALS = new Set(["bird", "cat", "dog", "horse", "sheep", "cow", "elephant", "bear", "zebra", "giraffe"]);
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 
