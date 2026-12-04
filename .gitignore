@@ -4,3 +4,4 @@ public/wasm
 eval/pool/
 eval/.out/
 eval/pool-var/
+eval/fixtures/

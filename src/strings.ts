@@ -38,6 +38,7 @@ export const STRINGS: Record<string, { en: string; ko: string }> = {
         en: "Everything runs locally in your browser with WebAssembly and WebGPU. No upload, no server, no account. Built for desktop Chrome.",
         ko: "모든 것은 WebAssembly와 WebGPU로 브라우저에서 로컬로 실행됩니다. 업로드, 서버, 계정이 없습니다. 데스크톱 Chrome용으로 만들어졌습니다."
     },
+    "about.notices": { en: "Third-party notices and licenses", ko: "서드파티 고지 및 라이선스" },
 
     back: { en: "Back", ko: "뒤로" },
     "status.loading": { en: "Loading model …", ko: "모델 불러오는 중 …" },
