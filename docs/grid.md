@@ -67,9 +67,19 @@ Alle Zeilenhöhen, vertikalen Innen- und Außenabstände sowie Bedienhöhen sind
 | Rechte Spalte: Einstellungen (zugeklappt, Kopfzeile `--control-h`), Zählung, Vorschlag, Knöpfe „Vergleich“ und „Treemap“ | 9–12, neben der Bühne | 1–8, darunter | 1–4, darunter |
 | Vergleichs-Popup (Panel) | 3–10 | 1–8 | 1–4 |
 | Vergleichszeile: Name / Balken / Zahl (eigene 8 Spalten im Panel) | 2 / 5 / 1 | 2 / 4 / 2 | 1 / 2 / 1 |
-| Treemap-Panel | Ränder = `--margin`, oben `--header-h + --gutter`, unten `--gutter` | dito | dito |
+| Analyse-Informationen (Bildschirm, Treemap + erkannter Text), Panel | 1–12 (Ränder = `--margin`, oben unter der Kopfzeile) | 1–8 | 1–4 |
+| Analyse-Informationen: Objekte / Text, beide mit Daten | 8 / 4 | 5 / 3 | untereinander, je 4 |
+| Analyse-Informationen: nur Text (Objekte klein) / nur Objekte (Text klein) | 3 + 9 / 9 + 3 | 3 + 5 / 5 + 3 | untereinander, die Hälfte mit Daten nimmt die Höhe |
 
 Treemap-Titel nutzen die Stufen `xs` bis `3xl`. Welche Stufe eine Box bekommt, wählt `src/treemapLabel.ts` nach Boxgröße und Platz; die Werte liest es aus den Tokens.
+
+## Analyse-Informationen (Popup)
+
+Ein eigener Bildschirm (`#tm.screen.grid`) unter der Kopfzeile, deckend, ohne Karte, Rahmen oder Rundung: das Panel überspannt alle Spalten, daher liegt alles innen auf den Spalten der anderen Bildschirme. Swiss-Style-Mittel: eine 2-px-Linie über dem Titel, Haarlinien über den nummerierten Abschnitten (01 Objekte, 02 Text), linksbündig, eine Akzentlinie neben dem Text, keine gefüllten Kästen. `.tm-body` ist eine eigene Spaltenzeile (gleiche Spaltenmathematik wie `.steps` und `.cmp-row`, siehe Selektorliste am Anfang des Raster-Blocks); die Spannen setzen nur `--span`/`--start`.
+
+Welche Hälfte Daten hat, steuert `#tm-current[data-state]` (`both`, `text`, `tree`, `none`, gesetzt in `treemapModal.ts`): beide → 8 + 4; nur Text → Objekte klein (Symbol + kurzer Hinweis) + Text groß; nur Objekte → umgekehrt; keine → eine Meldung. Hochkant (`orientation: portrait`, bis 1023 px) stapeln sich die Hälften als Flex-Spalte (`flex-direction: column`, die Hälfte mit Daten bekommt die Höhe); quer bleiben sie nebeneinander, nur Abstände und Titel schrumpfen. Ein Schalter neben dem Titel (`#tm-mode`: Gesamt / Aktuelles Bild, beim Öffnen immer „Aktuelles Bild“) gilt für beide Hälften: aktuelles Bild = Objekte und Text des stehenden Bildes; Gesamt = kumulierte Treemap und die Texte aller bisher gelesenen Bilder (ein Block je Bild, neueste zuerst).
+
+Ausnahme zur Media-Query-Regel unten: für dieses Popup werden zusätzlich `(orientation: portrait)` und `(orientation: landscape)` mit `max-width: 1023px` verwendet; Zahlen gibt es dort keine außer den beiden Breakpoints.
 
 ## Kopfzeile
 

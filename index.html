@@ -70,6 +70,8 @@
             <summary><h2><span class="icon" data-icon="gear" aria-hidden="true"></span><span data-i18n="set.title"></span></h2></summary>
             <label class="switch"><input type="checkbox" id="faces-on" /><span class="track"></span><span data-i18n="set.faces"></span></label>
             <p class="note" data-i18n="people.note"></p>
+            <label class="switch"><input type="checkbox" id="ocr-on" checked /><span class="track"></span><span data-i18n="set.ocr"></span></label>
+            <p class="note" data-i18n="ocr.note"></p>
             <div class="conf"><label for="thr"><span data-i18n="set.conf"></span> <b id="thr-val">65 %</b></label><input id="thr" type="range" min="20" max="90" value="65" /></div>
           </details>
           <section>
@@ -101,13 +103,29 @@
       </div>
     </div>
 
-    <!-- Treemap overlay -->
-    <div id="tm" class="modal" hidden>
-      <div class="panel" id="tm-panel" tabindex="-1" role="dialog">
-        <button id="tm-close" class="close" data-i18n-aria="tm.close">×</button>
-        <h2 data-i18n="tm.title"></h2>
-        <div class="seg"><button id="tm-total" class="on" data-i18n="tm.total"></button><button id="tm-cur" data-i18n="tm.current"></button></div>
-        <div id="tm-map"></div>
+    <!-- Analysed information: the objects (treemap) and the recognised text of the picture that stands still; Total / Current frame switches both halves -->
+    <div id="tm" class="modal screen grid" hidden>
+      <div id="tm-panel" tabindex="-1" role="dialog" aria-labelledby="tm-title">
+        <header class="tm-head">
+          <h2 id="tm-title" data-i18n="tm.title"></h2>
+          <div class="seg" id="tm-mode" role="group" data-i18n-aria="tm.mode"><button id="tm-total" data-i18n="tm.total"></button><button id="tm-cur" class="on" data-i18n="tm.current"></button></div>
+          <button id="tm-close" class="close" data-i18n-aria="tm.close">×</button>
+        </header>
+        <div id="tm-current" class="tm-body" data-state="none">
+          <section id="tm-objects" class="tm-pane" aria-labelledby="tm-objects-title">
+            <h3 id="tm-objects-title" class="tm-label"><span class="no">01</span><span data-i18n="tm.objects"></span></h3>
+            <div id="tm-objects-body" class="tm-fill">
+              <div id="tm-map"></div>
+            </div>
+            <div id="tm-objects-empty" class="tm-empty" hidden><span class="icon" data-icon="tree" aria-hidden="true"></span><p data-i18n="tm.nodata"></p></div>
+          </section>
+          <section id="tm-scan" class="tm-pane" aria-labelledby="tm-scan-title">
+            <h3 id="tm-scan-title" class="tm-label"><span class="no">02</span><span data-i18n="ocr.title"></span></h3>
+            <div id="ocr-text" class="textbox" tabindex="0" hidden></div>
+            <div id="ocr-empty" class="tm-empty"><span class="icon" data-icon="font" aria-hidden="true"></span><p id="ocr-status" role="status"></p></div>
+          </section>
+          <p id="tm-none" class="tm-none" role="status" hidden></p>
+        </div>
       </div>
       <div id="tm-tip" role="tooltip" hidden></div>
     </div>

@@ -3,14 +3,14 @@
  * Markup: <span class="icon" data-icon="image" aria-hidden="true"></span>, next to (never around) the translated text.
  */
 import {
-  faArrowLeft, faArrowRotateLeft, faBackward, faCamera, faCameraRotate, faForward, faGear, faImage, faPause, faPlay,
-  faVideo,
+  faArrowLeft, faArrowRotateLeft, faBackward, faCamera, faCameraRotate, faForward, faGear, faFont, faImage, faPause, faPlay,
+  faTree, faVideo,
 } from "@fortawesome/free-solid-svg-icons";
 
 const ICONS = {
   "arrow-left": faArrowLeft, "arrow-rotate-left": faArrowRotateLeft, backward: faBackward, camera: faCamera,
   "camera-rotate": faCameraRotate, forward: faForward, gear: faGear, image: faImage, pause: faPause, play: faPlay,
-  video: faVideo,
+  video: faVideo, tree: faTree, font: faFont,
 };
 export type IconName = keyof typeof ICONS;
 

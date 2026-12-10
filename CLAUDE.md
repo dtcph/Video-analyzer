@@ -35,19 +35,22 @@ faces.ts        MediaPipe Face Landmarker → alignment → HSEmotion EfficientN
 ort.ts          shared ORT loader (JSPI build); exclusive() runs ORT work one piece at a time
 tracker.ts      video tracking, class by score-weighted majority, count follows the majority
 scenes.ts       scene reference values (hand-estimated, not measured)
-treemap*.ts, compareModal.ts, icons.ts (Font Awesome as inline SVG)
+ocr.ts + ocrCore.ts  text recognition on still frames (PP-OCRv5 det + Korean/English rec, ONNX via ort.ts; core = pure pre/post-processing)
+treemap*.ts (treemap + recognised text = "analysed information" popup), compareModal.ts, icons.ts (Font Awesome as inline SVG)
 i18n.ts, strings.ts, labels.ts, coco.ts      texts (ko/en) and class names
 style.css       one grid: 12/8/4 columns, 8 px baseline, tokens only
 ```
 
-- **Models** (`public/models/`): `dfine_m_obj2coco.wf16.onnx` (weights stored as fp16, computed in fp32), `enet_b0_8_va_mtl.wf16.onnx`, `face_landmarker.task`. Loaded lazily, only after a source is chosen.
+- **Models** (`public/models/`): `dfine_m_obj2coco.wf16.onnx` (weights stored as fp16, computed in fp32), `enet_b0_8_va_mtl.wf16.onnx`, `face_landmarker.task`, `ppocrv5_mobile_det.onnx`, `ppocrv5_korean_mobile_rec.onnx` (+ `ppocrv5_korean_dict.txt`). Loaded lazily, only after a source is chosen.
 - **Detection defaults:** threshold 0.65; "teddy bear" needs ≥ 0.8; if one box covers ≥ 60 % of the frame the frame is re-run with a 25 % gray margin. The model returns everything ≥ 0.05, the threshold is applied afterwards.
+- **Text recognition (V6):** switch in Settings, on by default, runs only on still frames (photo, paused video, paused camera), cancelled when playback resumes; real-time OCR was judged infeasible (shares the one ORT/WebGPU queue with detection). The engine gets the full-resolution frame (up to 4096 px): whole-frame pass plus an enlarged/native detail pass in overlapping pieces; boxes are rotated rectangles, crops are turned upright (upside-down retried). `ocr.ts` exports `stats` (what was fed). Korean + English only; measurements and every constant: [eval/05-ocr.md](eval/05-ocr.md) (bench: `eval/scripts/ocr_corpus.py`, `ocr_bench.mjs`). Camera asks for 1920 × 1080 (more pixels for small text).
+- **Analysed information (popup):** one switch next to the title (Total / Current frame, always starts on Current frame) governs both halves: Current frame = treemap and text of the picture that stands still now; Total = cumulative treemap and the texts of all pictures read (`main.ts` keeps one `Frame` per still picture, playing ends the current one). There is no history list. A half without data collapses to a small note and the other half takes the room (`#tm-current[data-state]`, layout in [docs/grid.md](docs/grid.md)). Text from OCR is untrusted: always `textContent`.
 - **Faces:** switch is off by default and turns on automatically when people are in the image. "Frustrated" is not an output of the model.
 - **ORT rule:** never create a session while another one runs (crashes WebGPU for good). Always go through `exclusive()`.
 
 ## Known limitations
 
-Scarves are detected as "tie" (COCO has no scarf class); lens flares in backlit video as "frisbee"; hard cuts and busy footage over-count; a few high-scoring side objects appear (for example a "bench"); expression ≠ emotion and accuracy is about two thirds on test data. Details: `eval/REPORT.md`.
+Scarves are detected as "tie" (COCO has no scarf class); lens flares in backlit video as "frisbee"; hard cuts and busy footage over-count; a few high-scoring side objects appear (for example a "bench"); expression ≠ emotion and accuracy is about two thirds on test data. Details: `eval/REPORT.md`. OCR: text under about 9 px high, vertical writing, curved text and strong perspective are unreliable; the recognizer often drops spaces between Hangul and Latin; measured only on generated pictures (`eval/05-ocr.md`).
 
 ## Licenses
 

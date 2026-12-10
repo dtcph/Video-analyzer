@@ -1,4 +1,4 @@
-import { getLang, t } from "./i18n";
+import { getLang, onLang, t } from "./i18n";
 import { label } from "./labels";
 import { squarify, unitGrid, type Item, type Rect } from "./treemap";
 import { fitLabel, type Fit } from "./treemapLabel";
@@ -8,16 +8,104 @@ const LIGHT = 99; // text stays white on every colour (design rule)
 const ANIMALS = new Set(["bird", "cat", "dog", "horse", "sheep", "cow", "elephant", "bear", "zebra", "giraffe"]);
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 
-let mode: "total" | "current" = "total";
+/**
+ * The analysed-information screen. One switch decides what both halves show:
+ *   Current frame (default on every opening): the objects and the text of the picture that stands still now
+ *   Total: everything so far: the cumulative treemap and the texts of all pictures read
+ * A half without data falls back to a small note and the other half takes the room (CSS: #tm-current[data-state]).
+ */
+let mode: "total" | "current" = "current";
 let last: [Map<string, number>, Map<string, number>] = [new Map(), new Map()];
 const nodes = new Map<string, HTMLElement>();
 
+/** What the text reader is doing for the current picture. */
+export type ScanStatus = "off" | "idle" | "loading" | "reading" | "done" | "none" | "failed";
+/** The text of one still picture (photo, paused video, paused camera). */
+export interface TextEntry { kind: "image" | "video" | "camera"; time: string; text: string }
+let scan: { status: ScanStatus; text: string | null; error: string } = { status: "idle", text: null, error: "" };
+let texts: TextEntry[] = [];
+
 export const isOpen = (): boolean => !$("tm").hidden;
+
+export function setScan(status: ScanStatus, text: string | null, error = ""): void {
+  scan = { status, text, error };
+  redraw();
+}
+
+/** Every text read so far, newest first (the current picture's too). */
+export function setTexts(list: TextEntry[]): void {
+  texts = list;
+  redraw();
+}
+
+function redraw(): void {
+  if (!isOpen()) return;
+  refresh();
+  drawMap(); // text arriving or leaving resizes the treemap
+}
+
+/** Objects shown by the switch. */
+const shown = (): Map<string, number> => (mode === "total" ? last[0] : last[1]);
+const hasObjects = (): boolean => shown().size > 0;
+const hasText = (): boolean => (mode === "total" ? texts.length > 0 : !!scan.text);
+
+/** Message for a text half without text. Reading and loading only concern the current picture. */
+function scanMessage(): string {
+  const busy: Partial<Record<ScanStatus, string>> = { loading: t("ocr.loading"), reading: t("ocr.reading"), failed: t("ocr.failed", { e: scan.error }) };
+  if (mode === "total") return busy[scan.status] ?? (scan.status === "off" ? t("ocr.off") : t("ocr.none"));
+  return busy[scan.status] ?? { off: t("ocr.off"), idle: t("ocr.idle"), none: t("ocr.none"), done: t("ocr.none") }[scan.status as "off" | "idle" | "none" | "done"];
+}
+
+const kindLabel = (e: TextEntry): string => e.kind === "image" ? t("ocr.image") : e.kind === "camera" ? t("ocr.camera") : t("ocr.video", { t: e.time });
+
+/** Text half: the current text as it is; Total: one block per picture with its label. */
+function renderText(): void {
+  const box = $("ocr-text");
+  if (mode === "current") { box.replaceChildren(scan.text ?? ""); return; } // recognised text is untrusted: never as HTML
+  box.replaceChildren(...texts.map((e) => {
+    const item = document.createElement("div"), head = document.createElement("span"), body = document.createElement("div");
+    item.className = "scan-entry"; head.className = "scan-label"; body.className = "scan-text";
+    head.textContent = kindLabel(e); body.textContent = e.text;
+    item.append(head, body);
+    return item;
+  }));
+}
+
+/**
+ * Which halves have data decides the layout.
+ *   both → treemap and text · text only → small "no data" note + big text · treemap only → big treemap + small note ·
+ *   neither → one message
+ */
+function refresh(): void {
+  const tree = hasObjects(), text = hasText();
+  const state = tree && text ? "both" : text ? "text" : tree ? "tree" : "none";
+  $("tm-current").dataset.state = state;
+  $("tm-objects").hidden = state === "none";
+  $("tm-scan").hidden = state === "none";
+  $("tm-none").hidden = state !== "none";
+  $("tm-objects-body").hidden = !tree;
+  $("tm-objects-empty").hidden = tree;
+  $("ocr-text").hidden = !text;
+  $("ocr-empty").hidden = text;
+  if (text) renderText(); else $("ocr-status").textContent = scanMessage();
+  const busy = scan.status === "loading" || scan.status === "reading" || scan.status === "failed";
+  $("tm-none").textContent = busy ? scanMessage() : t("tm.bothEmpty");
+}
+
+function setMode(m: typeof mode): void {
+  mode = m;
+  $("tm-total").classList.toggle("on", m === "total");
+  $("tm-cur").classList.toggle("on", m === "current");
+  $("tm-total").setAttribute("aria-pressed", String(m === "total"));
+  $("tm-cur").setAttribute("aria-pressed", String(m === "current"));
+  redraw();
+}
 
 export function openTreemap(): void {
   $("tm").hidden = false;
   (document.activeElement as HTMLElement | null)?.blur();
   $("tm-panel").focus({ preventScroll: true });
+  setMode("current"); // always starts on the current frame
   updateTreemap(...last);
 }
 
@@ -25,15 +113,11 @@ export function closeTreemap(): void { $("tm").hidden = true; $("tm-tip").hidden
 
 export function initTreemap(): void {
   $("tm-close").onclick = closeTreemap;
-  $("tm").onclick = (e) => { if (e.target === $("tm")) closeTreemap(); }; // click outside the panel
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen()) closeTreemap(); });
-  const set = (m: typeof mode): void => {
-    mode = m; $("tm-total").classList.toggle("on", m === "total"); $("tm-cur").classList.toggle("on", m === "current");
-    updateTreemap(...last);
-  };
-  $("tm-total").onclick = () => set("total");
-  $("tm-cur").onclick = () => set("current");
-  window.addEventListener("resize", () => updateTreemap(...last));
+  $("tm-total").onclick = () => setMode("total");
+  $("tm-cur").onclick = () => setMode("current");
+  window.addEventListener("resize", () => drawMap());
+  onLang(redraw);
   $("tm-map").addEventListener("pointermove", showTip);
   $("tm-map").addEventListener("pointerdown", showTip);
   $("tm-map").addEventListener("pointerleave", () => { $("tm-tip").hidden = true; });
@@ -68,10 +152,16 @@ function layout(items: Item[], w: number, h: number, border: number): { rect: Re
   }
 }
 
-/** Live update; cells glide to their new position and size (300 ms ease-in-out, see CSS). */
+/** Live update of the current view (the objects arrive from main.ts several times a second). */
 export function updateTreemap(total: Map<string, number>, current: Map<string, number>): void {
   last = [total, current];
-  if (!isOpen()) return;
+  redraw();
+}
+
+/** Cells glide to their new position and size (300 ms ease-in-out, see CSS). */
+function drawMap(): void {
+  if (!isOpen() || !hasObjects()) return;
+  const [total, current] = last;
   const map = $("tm-map");
   const data = mode === "total" ? total : current;
   const border = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--rule"));

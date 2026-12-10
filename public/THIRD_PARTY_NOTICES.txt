@@ -43,6 +43,14 @@ This website ships the following third-party software and models.
    Inter (@fontsource-variable/inter), Copyright 2016 The Inter Project Authors, https://github.com/rsms/inter
    The OFL 1.1 text: https://openfontlicense.org
 
+7. Text recognition: PP-OCRv5 (PaddleOCR, Baidu / PaddlePaddle Authors), Apache License 2.0
+   https://github.com/PaddlePaddle/PaddleOCR
+   models/ppocrv5_mobile_det.onnx: PP-OCRv5 mobile text detection, ONNX conversion from the RapidOCR project
+   (https://github.com/RapidAI/RapidOCR, Apache-2.0), unchanged.
+   models/ppocrv5_korean_mobile_rec.onnx and models/ppocrv5_korean_dict.txt: PP-OCRv5 Korean (Korean + English)
+   mobile text recognition and its character list, ONNX conversion from https://huggingface.co/monkt/paddleocr-onnx
+   (declared Apache-2.0), unchanged. The conversions are by third parties, not by the PaddleOCR authors (see TODO.md).
+
 The Apache License 2.0 text: https://www.apache.org/licenses/LICENSE-2.0
 The MIT License text: https://opensource.org/license/mit
 The CC BY 4.0 License text: https://creativecommons.org/licenses/by/4.0/

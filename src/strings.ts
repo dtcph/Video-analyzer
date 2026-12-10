@@ -96,6 +96,11 @@ export const STRINGS: Record<string, { en: string; ko: string }> = {
 
   "set.title": { en: "Settings", ko: "설정" },
   "set.faces": { en: "People & emotions", ko: "사람 & 감정" },
+  "set.ocr": { en: "Text recognition", ko: "텍스트 인식" },
+  "ocr.note": {
+    en: "Reads Korean and English text in still frames only (photo, paused video or camera), on your device. Not live.",
+    ko: "정지된 화면(사진, 일시정지한 영상·카메라)의 한국어·영어 텍스트만 기기 안에서 읽습니다. 실시간이 아닙니다.",
+  },
   "set.conf": { en: "Confidence", ko: "신뢰도" },
   "counts.title": { en: "Counts", ko: "집계" },
   "counts.total": { en: "Total", ko: "누적" },
@@ -104,7 +109,7 @@ export const STRINGS: Record<string, { en: string; ko: string }> = {
     en: "Nothing detected yet.",
     ko: "아직 감지된 것이 없습니다.",
   },
-  "tm.open": { en: "Open treemap", ko: "트리맵 열기" },
+  "tm.open": { en: "Analysed information", ko: "분석 정보" },
 
   "counts.sum": { en: "{n} (total)", ko: "{n} (합계)" },
   "counts.with": { en: "{n} ({e})", ko: "{n} ({e})" },
@@ -143,12 +148,29 @@ export const STRINGS: Record<string, { en: string; ko: string }> = {
     ko: "막대: 현재 · 눈금: 일반 (추정치)",
   },
 
-  "tm.title": { en: "Treemap", ko: "트리맵" },
+  "tm.title": { en: "Analysed information", ko: "분석 정보" },
+  "tm.objects": { en: "Objects", ko: "객체" },
   "tm.total": { en: "Total", ko: "누적" },
   "tm.current": { en: "Current frame", ko: "현재 프레임" },
   "tm.close": { en: "Close", ko: "닫기" },
   "tm.unit": { en: "1 {n}", ko: "{n} 1{c}" },
   "tm.empty": { en: "No objects yet.", ko: "아직 객체가 없습니다." },
+  "ocr.title": { en: "Recognised text", ko: "인식된 텍스트" },
+  "ocr.off": { en: "Text recognition is off (see Settings).", ko: "텍스트 인식이 꺼져 있습니다 (설정 참고)." },
+  "ocr.idle": {
+    en: "Text is read when the picture stands still: a photo, a paused video or a paused camera.",
+    ko: "화면이 정지되면 텍스트를 읽습니다: 사진, 일시정지한 영상, 일시정지한 카메라.",
+  },
+  "ocr.loading": { en: "Loading text model …", ko: "텍스트 모델 불러오는 중 …" },
+  "ocr.reading": { en: "Reading text …", ko: "텍스트 읽는 중 …" },
+  "ocr.none": { en: "Sorry, no text recognized.", ko: "죄송합니다, 인식된 텍스트가 없습니다." },
+  "tm.mode": { en: "Scope", ko: "범위" },
+  "tm.nodata": { en: "No data right now.", ko: "지금은 데이터가 없습니다." },
+  "tm.bothEmpty": { en: "Sorry, no data recognized.", ko: "죄송합니다, 인식된 데이터가 없습니다." },
+  "ocr.failed": { en: "Text recognition failed: {e}", ko: "텍스트 인식에 실패했습니다: {e}" },
+  "ocr.image": { en: "Photo", ko: "사진" },
+  "ocr.camera": { en: "Camera frame", ko: "카메라 프레임" },
+  "ocr.video": { en: "Video · {t}", ko: "영상 · {t}" },
 
   "scene.office": { en: "Office", ko: "사무실" },
   "scene.office.hint": {

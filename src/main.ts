@@ -22,13 +22,18 @@ import {
 import { applyStatic, onLang, setLang, t } from "./i18n";
 import { applyIcons, setIcon } from "./icons";
 import { label } from "./labels";
+import { loadOcr, recognise } from "./ocr";
 import { rank, type Match } from "./scenes";
 import { Tracker } from "./tracker";
 import {
   closeTreemap,
   initTreemap,
   openTreemap,
+  setScan,
+  setTexts,
   updateTreemap,
+  type ScanStatus,
+  type TextEntry,
 } from "./treemapModal";
 
 const $ = <T extends HTMLElement>(id: string): T =>
@@ -74,11 +79,111 @@ let facesAuto = true,
   faceRequest = 0,
   faceStatus = false;
 
+/**
+ * Text recognition (ocr.ts): on by default, still frames only (photo, paused video, paused camera), never while playing.
+ * A newer request or a resumed playback cancels the one running; the key keeps one frame from being read twice.
+ */
+const ocrBox = $<HTMLInputElement>("ocr-on");
+let ocrOn = true,
+  ocrToken = 0,
+  ocrKey = "",
+  ocrFailed = false,
+  ocrLoaded = false;
+/**
+ * Every still frame (photo, paused video, paused camera) is one `Frame` with the text read on it. The frame that stands
+ * still right now is `frame` (analysed-information popup, "Current frame"); the texts of all frames are its "Total".
+ * Playing ends the current frame.
+ */
+interface Frame extends Omit<TextEntry, "text"> {
+  key: string;
+  text: string | null;
+}
+const frames: Frame[] = [];
+let frame: Frame | undefined;
+
 const fmt = (s: number): string =>
   `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const el = (): HTMLImageElement | HTMLVideoElement =>
   kind === "image" ? img : vid;
 const paused = (): boolean => kind === "image" || vid.paused;
+
+const stillKey = (): string =>
+  `${generation}:${kind === "image" ? 0 : vid.currentTime.toFixed(3)}`;
+
+/** The frame that stands still now (created on first use); undefined while playing or without a source. */
+function touchFrame(): Frame | undefined {
+  if (kind === "none" || !paused()) return undefined;
+  const key = stillKey();
+  if (frame?.key !== key) {
+    frame = { key, kind, time: fmt(vid.currentTime), text: null };
+    frames.push(frame);
+  }
+  return frame;
+}
+
+/** All texts read so far, newest first; a text that repeats an older one exactly (a paused video that shows it for a while) is left out. */
+function updateTexts(): void {
+  const seen = new Set<string>(),
+    list: TextEntry[] = [];
+  for (const f of [...frames].reverse()) {
+    if (!f.text || seen.has(f.text)) continue;
+    seen.add(f.text);
+    list.push({ kind: f.kind, time: f.time, text: f.text });
+  }
+  setTexts(list);
+}
+
+function scan(status: ScanStatus, error = ""): void {
+  setScan(ocrOn ? status : "off", frame?.text ?? null, error);
+}
+
+/** Stops a running read (new source, playback resumed, switched off) and forgets which frame was read. */
+function cancelOcr(): void {
+  ocrToken++;
+  ocrKey = "";
+  scan("idle");
+}
+
+/** The picture moves on (playback resumed): its text stays in the total, the current frame starts empty. */
+function endFrame(): void {
+  frame = undefined;
+  cancelOcr();
+  updateTexts();
+}
+
+function scheduleOcr(): void {
+  if (!ocrOn || ocrFailed || kind === "none" || !paused()) return;
+  const src = el();
+  const w = src instanceof HTMLVideoElement ? src.videoWidth : src.naturalWidth;
+  if (!w) return; // nothing decoded yet (a source that is just being replaced)
+  const f = touchFrame()!;
+  if (f.key === ocrKey) return;
+  ocrKey = f.key;
+  const token = ++ocrToken,
+    gen = generation;
+  const cancelled = (): boolean => token !== ocrToken || gen !== generation;
+  void (async () => {
+    try {
+      if (!ocrLoaded) {
+        scan("loading");
+        await loadOcr();
+        ocrLoaded = true;
+        if (cancelled()) return;
+      }
+      scan("reading");
+      const lines = await recognise(src, cancelled);
+      if (!lines || cancelled()) return;
+      f.text = lines.length ? lines.map((l) => l.text).join("\n") : null;
+      scan(f.text ? "done" : "none");
+      updateTexts();
+    } catch (e) {
+      if (cancelled()) return;
+      ocrFailed = true; // no retry on every frame; switching text recognition off and on again tries again
+      ocrKey = "";
+      scan("failed", String(e));
+    }
+  })();
+}
 
 /* ---------- screens ---------- */
 function go(screen: "home" | "analysis"): void {
@@ -101,6 +206,10 @@ function stopSources(): void {
 }
 
 function resetCounts(): void {
+  frames.length = 0;
+  frame = undefined;
+  cancelOcr();
+  updateTexts();
   clearFaces();
   emotions = new Map();
   tracker.reset();
@@ -257,6 +366,7 @@ async function analyseFrame(
     tracker.reset();
     for (const [k, v] of current) tracker.totals.set(k, v);
   }
+  scheduleOcr(); // only acts on a frame that stands still
 }
 
 const totals = (): Map<string, number> =>
@@ -397,6 +507,7 @@ async function openImage(f: File): Promise<void> {
   img.src = objectUrl;
   await img.decode();
   reanalyse();
+  scheduleOcr(); // independent of the object detector (and of its loading)
 }
 async function openVideo(f: File): Promise<void> {
   await show("video");
@@ -409,8 +520,8 @@ async function openCamera(deviceId?: string): Promise<void> {
   try {
     const s = await navigator.mediaDevices.getUserMedia({
       video: deviceId
-        ? { deviceId: { exact: deviceId }, width: 1280, height: 720 }
-        : { width: 1280, height: 720 },
+        ? { deviceId: { exact: deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+        : { width: { ideal: 1920 }, height: { ideal: 1080 } }, // more pixels for small text (ocr.ts reads the full frame)
     });
     cameras = (await navigator.mediaDevices.enumerateDevices()).filter(
       (d) => d.kind === "videoinput",
@@ -492,7 +603,22 @@ vid.addEventListener("seeked", () => {
 });
 vid.addEventListener("pause", () => {
   if (kind === "video") render(true);
+  if ((kind === "video" || kind === "camera") && vid.readyState >= 2) {
+    scheduleOcr();
+  }
 });
+vid.addEventListener("play", () => {
+  if (kind === "video" || kind === "camera") endFrame();
+});
+ocrBox.onchange = () => {
+  ocrOn = ocrBox.checked;
+  ocrToken++; // whatever runs now is stale
+  ocrKey = "";
+  if (!ocrOn) return scan("off");
+  ocrFailed = false;
+  scan("idle");
+  scheduleOcr();
+};
 
 /* ---------- settings ---------- */
 $<HTMLInputElement>("thr").oninput = (e) => {
