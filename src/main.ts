@@ -238,7 +238,7 @@ async function show(k: Kind): Promise<void> {
   playBtn.hidden = k === "image";
   await setMode(k === "image" ? "IMAGE" : "VIDEO");
   resetCounts();
-  $("switch-cam").hidden = !cam || cameras.length < 2;
+  $("switch-cam").hidden = !cam || !canSwitch();
 }
 
 function backHome(): void {
@@ -516,12 +516,29 @@ async function openVideo(f: File): Promise<void> {
   vid.muted = true;
   await vid.play().catch(() => undefined);
 }
-async function openCamera(deviceId?: string): Promise<void> {
+/* the switch is always shown for a camera source; with one listed camera id it toggles front/back (facingMode) and falls back to the same camera */
+const canSwitch = (): boolean => true;
+let facing: "user" | "environment" = "user";
+async function listCameras(): Promise<void> {
+  cameras = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
+  const active = (vid.srcObject as MediaStream | null)?.getVideoTracks()[0]?.getSettings().deviceId;
+  camIndex = Math.max(0, cameras.findIndex((d) => d.deviceId === active));
+  if (kind === "camera") $("switch-cam").hidden = !canSwitch();
+}
+navigator.mediaDevices?.addEventListener("devicechange", () => void listCameras());
+async function openCamera(deviceId?: string, retry = true, side?: "user" | "environment"): Promise<void> {
+  const previous = cameras[camIndex]?.deviceId;
+  // front/back toggle on a phone: many phones cannot open the second camera while the first one runs, so release it first.
+  // A switch by device id (e.g. iPhone as Continuity Camera) keeps the running camera until the new one delivers.
+  if (side && stream) {
+    stream.getTracks().forEach((t) => t.stop());
+    stream = undefined;
+  }
   try {
     const s = await navigator.mediaDevices.getUserMedia({
       video: deviceId
-        ? { deviceId: { exact: deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
-        : { width: { ideal: 1920 }, height: { ideal: 1080 } }, // more pixels for small text (ocr.ts reads the full frame)
+        ? { deviceId: { exact: deviceId }, width: 1280, height: 720 } // as before V5's OCR work: a device switch (iPhone as Continuity Camera) keeps the constraints it was built with
+        : { ...(side ? { facingMode: { ideal: side } } : {}), width: { ideal: 1920 }, height: { ideal: 1080 } }, // more pixels for small text (ocr.ts reads the full frame)
     });
     cameras = (await navigator.mediaDevices.enumerateDevices()).filter(
       (d) => d.kind === "videoinput",
@@ -535,8 +552,12 @@ async function openCamera(deviceId?: string): Promise<void> {
     stream = s;
     vid.srcObject = s;
     await vid.play();
-    $("switch-cam").hidden = cameras.length < 2;
-  } catch {
+    $("switch-cam").hidden = !canSwitch();
+    setTimeout(() => void listCameras(), 1000); // some browsers complete the list only after the stream runs
+  } catch (e) {
+    console.warn("camera:", e);
+    // switching failed: go back to the camera that was running, so the picture never stays black
+    if (side && retry && kind === "camera") return openCamera(previous, false);
     setText(homeMsg, () => t("home.cameraFail"));
     if (kind === "camera") setText(status, () => t("status.camera"));
   }
@@ -552,9 +573,15 @@ $("cam").onclick = () => {
   setText(homeMsg, () => t("home.cameraWait"));
   void openCamera();
 };
-$("switch-cam").onclick = () => {
-  if (cameras.length > 1)
-    void openCamera(cameras[(camIndex + 1) % cameras.length].deviceId);
+$("switch-cam").onclick = async () => {
+  await listCameras().catch(() => undefined); // the list may be stale (iPhone nearby only now)
+  console.info("cameras:", cameras.map((d) => d.label || d.deviceId));
+  if (cameras.length > 1) void openCamera(cameras[(camIndex + 1) % cameras.length].deviceId);
+  else if (navigator.maxTouchPoints > 0) {
+    // one camera id on a phone: front/back toggle. On a computer there is nothing to toggle: never stop the running camera for it
+    facing = facing === "user" ? "environment" : "user";
+    void openCamera(undefined, true, facing);
+  }
 };
 $("back-home").onclick = backHome;
 
