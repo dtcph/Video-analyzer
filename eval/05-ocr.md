@@ -1,4 +1,4 @@
-# V6: text recognition (OCR) — what was measured and why every constant is what it is
+# Text recognition (OCR) — what was measured and why every constant is what it is
 
 Engine: PP-OCRv5 (PaddleOCR, Apache-2.0) as ONNX in the shared ONNX Runtime: mobile text detection (4.8 MB) and the Korean + English mobile recognizer (13.4 MB). Still frames only (photo, paused video, paused camera). Real-time OCR was judged infeasible (it would share the one ORT/WebGPU queue with detection, which already runs about 26 times per second).
 
